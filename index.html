@@ -1,31 +1,79 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mini Gemini 2 - Jhomeirys Montero</title>
-    <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+  <meta charset="UTF-8">
+  <title>Mini Gemini AI - Jhomeirys Montero</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <style>
+    body {
+      background: #0a0a0a;
+      color: white;
+      font-family: Arial;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      margin: 0;
+    }
+
+    h1 {
+      text-align: center;
+      color: #00f2ff;
+    }
+
+    #chat-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 15px;
+    }
+
+    .input-area {
+      display: flex;
+      padding: 10px;
+      background: #111;
+      border-top: 1px solid #333;
+    }
+
+    textarea {
+      flex: 1;
+      resize: none;
+      padding: 10px;
+      background: #222;
+      color: white;
+      border: none;
+      border-radius: 5px;
+    }
+
+    button {
+      margin-left: 10px;
+      padding: 10px 20px;
+      background: #00f2ff;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+      border-radius: 5px;
+    }
+
+    button:hover {
+      background: #00c2cc;
+    }
+  </style>
 </head>
+
 <body>
-    <div class="cyber-main">
-        <header class="cyber-header">
-            <h2>MINI GEMINI V2 - Jhomeirys Montero</h2>
-        </header>
 
-        <div id="chat-container" class="chat-viewport">
-            <!-- Aquí saldrán los mensajes -->
-        </div>
+  <h1>🤖 Mini Gemini AI</h1>
+  <p style="text-align:center;">By Jhomeirys Montero</p>
 
-        <footer class="cyber-footer">
-            <div class="input-wrapper">
-                <textarea id="user-input" placeholder="Escribe aquí..."></textarea>
-                <button id="send-btn" class="send-btn">ENVIAR</button>
-            </div>
-        </footer>
-    </div>
+  <div id="chat-container"></div>
 
-    <!-- EL NOMBRE DEL SRC DEBE SER IGUAL AL DE TU ARCHIVO JS -->
-    <script type="module" src="/main.js"></script>
+  <div class="input-area">
+    <textarea id="user-input" placeholder="Escribe tu mensaje..."></textarea>
+    <button id="send-btn">Enviar</button>
+  </div>
+
+  <!-- IMPORTANTE -->
+  <script type="module" src="main.js"></script>
+
 </body>
 </html>
