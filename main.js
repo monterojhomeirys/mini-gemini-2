@@ -1,102 +1,83 @@
-// ================= CONFIGURACIÓN =================
-const API_KEY = import.meta.env?.VITE_GEMINI_API_KEY || "AIzaSyAorFwvinFICM3d5PoU3l6f3_w2DvZ-yRk";
-const MODEL = "gemini-1.5-flash-latest";
+// ================= CONFIG =================
+const API_KEY = "AIzaSyAorFwvinFICM3d5PoU3l6f3_w2DvZ-yRk";
+const MODEL = "gemini-1.5-flash";
 
 // ================= ELEMENTOS =================
 const chatContainer = document.getElementById('chat-container');
 const userInput = document.getElementById('user-input');
 const sendBtn = document.getElementById('send-btn');
 
-// ================= UI MENSAJES =================
+// ================= UI =================
 function appendMessage(role, text) {
-    const msgDiv = document.createElement('div');
-    msgDiv.style.margin = "10px";
-    msgDiv.style.padding = "10px";
-    msgDiv.style.borderRadius = "8px";
-    msgDiv.style.color = "white";
-    
+    const msg = document.createElement('div');
+    msg.style.margin = "10px";
+    msg.style.padding = "10px";
+    msg.style.borderRadius = "8px";
+    msg.style.color = "white";
+
     if (role === 'user') {
-        msgDiv.style.background = "#0044ff";
-        msgDiv.style.textAlign = "right";
+        msg.style.background = "#0044ff";
+        msg.style.textAlign = "right";
     } else {
-        msgDiv.style.background = "#222";
-        msgDiv.style.border = "1px solid #00f2ff";
+        msg.style.background = "#222";
+        msg.style.border = "1px solid #00f2ff";
     }
-    
-    msgDiv.innerText = text;
-    chatContainer.appendChild(msgDiv);
+
+    msg.innerText = text;
+    chatContainer.appendChild(msg);
     chatContainer.scrollTop = chatContainer.scrollHeight;
 }
 
-// ================= API GEMINI (FIX GITHUB) =================
+// ================= API GEMINI =================
 async function askGemini(prompt) {
 
-    // Detecta si estás en GitHub Pages
-    const isGitHub = location.hostname.includes("github.io");
-
-    // Proxy solo para GitHub
-    const proxy = isGitHub ? "https://corsproxy.io/?" : "";
-
-    const urlReal = `https://generativelanguage.googleapis.com/v1/models/${MODEL}:generateContent?key=${API_KEY}`;
-    const url = proxy + encodeURIComponent(urlReal);
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${API_KEY}`;
 
     try {
-        const response = await fetch(url, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
+        const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-                contents: [
-                    {
-                        parts: [{ text: prompt }]
-                    }
-                ]
+                contents: [{ parts: [{ text: prompt }] }]
             })
         });
 
-        console.log("STATUS:", response.status);
+        console.log("STATUS:", res.status);
 
-        if (!response.ok) {
-            const text = await response.text();
-            throw new Error("HTTP " + response.status + " → " + text);
+        if (!res.ok) {
+            const txt = await res.text();
+            throw new Error("HTTP " + res.status + " → " + txt);
         }
 
-        const data = await response.json();
+        const data = await res.json();
         console.log("DATA:", data);
 
         return data?.candidates?.[0]?.content?.parts?.[0]?.text || "Sin respuesta";
 
-    } catch (error) {
-        console.error(error);
-        return "ERROR: " + error.message;
+    } catch (err) {
+        console.error(err);
+        return "ERROR: " + err.message;
     }
 }
 
-// ================= ENVÍO =================
+// ================= ENVIAR =================
 async function handleSend() {
     const text = userInput.value.trim();
     if (!text) return;
 
-    appendMessage('user', text);
+    appendMessage("user", text);
     userInput.value = "";
 
-    const response = await askGemini(text);
-    appendMessage('ai', response);
+    const reply = await askGemini(text);
+    appendMessage("ai", reply);
 }
 
 // ================= EVENTOS =================
-sendBtn.addEventListener('click', () => {
-    console.log("Botón presionado");
-    handleSend();
-});
+sendBtn.addEventListener("click", handleSend);
 
-// ENTER también envía
-userInput.addEventListener('keypress', (e) => {
-    if (e.key === 'Enter') {
+userInput.addEventListener("keypress", (e) => {
+    if (e.key === "Enter") {
         e.preventDefault();
         handleSend();
     }
 });
-
-console.log("Sistema de Jhomeirys Montero cargado correctamente");
