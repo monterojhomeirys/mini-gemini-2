@@ -28,35 +28,37 @@ function appendMessage(role, text) {
     chatContainer.scrollTop = chatContainer.scrollHeight;
 }
 
-// ================= API GEMINI =================
+// ================= API GEMINI (PROXY FIX) =================
 async function askGemini(prompt) {
 
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${API_KEY}`;
+    const urlReal = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${API_KEY}`;
+
+    // Proxy para evitar bloqueo en GitHub Pages
+    const proxyUrl = "https://corsproxy.io/?";
+    const url = proxyUrl + encodeURIComponent(urlReal);
 
     try {
         const res = await fetch(url, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+                "Content-Type": "application/json"
+            },
             body: JSON.stringify({
-                contents: [{ parts: [{ text: prompt }] }]
+                contents: [
+                    {
+                        parts: [{ text: prompt }]
+                    }
+                ]
             })
         });
 
-        console.log("STATUS:", res.status);
-
-        if (!res.ok) {
-            const txt = await res.text();
-            throw new Error("HTTP " + res.status + " → " + txt);
-        }
-
         const data = await res.json();
-        console.log("DATA:", data);
 
         return data?.candidates?.[0]?.content?.parts?.[0]?.text || "Sin respuesta";
 
     } catch (err) {
         console.error(err);
-        return "ERROR: " + err.message;
+        return "ERROR: No se pudo conectar con la IA";
     }
 }
 
