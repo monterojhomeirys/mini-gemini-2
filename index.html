@@ -2,71 +2,53 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>SISTEMA IA - JHOMEIRYS</title>
+    <title>SISTEMA IA V3 - JHOMEIRYS</title>
     <style>
-        body { background: #000; color: #00f2ff; font-family: 'Courier New', monospace; padding: 20px; }
-        #chat { height: 350px; border: 2px solid #00f2ff; overflow-y: auto; padding: 15px; margin-bottom: 10px; background: #050505; }
-        textarea { width: 100%; background: #111; color: #fff; border: 1px solid #00f2ff; padding: 10px; box-sizing: border-box; }
-        button { background: #00f2ff; color: #000; padding: 15px; cursor: pointer; font-weight: bold; width: 100%; border: none; margin-top: 10px; }
-        .user-msg { color: #fff; margin-bottom: 10px; }
-        .ai-msg { color: #00f2ff; margin-bottom: 15px; border-left: 3px solid #00f2ff; padding-left: 10px; }
+        body { background: #000; color: #00f2ff; font-family: sans-serif; padding: 20px; text-align: center; }
+        #chat { height: 300px; border: 2px solid #00f2ff; overflow-y: auto; padding: 10px; background: #111; text-align: left; }
+        textarea { width: 100%; padding: 10px; background: #222; color: white; border: 1px solid #444; margin-top: 10px; box-sizing: border-box; }
+        button { width: 100%; padding: 15px; background: #00f2ff; color: black; font-weight: bold; border: none; cursor: pointer; margin-top: 10px; }
     </style>
 </head>
 <body>
-
-    <h2 style="text-align:center">TERMINAL NEURAL: JHOMEIRYS MONTERO</h2>
+    <h2>IA ULTRA-ESTABLE (V3)</h2>
+    <p>Analista: Jhomeirys Montero</p>
+    
     <div id="chat"></div>
-    <textarea id="texto" rows="3" placeholder="Escriba comando aquí..."></textarea>
-    <button type="button" id="btn-enviar" onclick="intentarEnviar()">ENVIAR A LA IA</button>
+    <textarea id="t" rows="3" placeholder="Escribe aquí tu pregunta..."></textarea>
+    <button onclick="enviarYa()">ENVIAR AHORA MISMO</button>
 
     <script>
-        const KEY = "AIzaSyAorFwvinFICM3d5PoU3l6f3_w2DvZ-yRk";
-        
-        // Lista de modelos para probar (si uno falla, usa el otro)
-        const MODELOS = [
-            "gemini-1.5-flash",
-            "gemini-1.5-pro",
-            "gemini-pro"
-        ];
-
-        async function intentarEnviar() {
-            const input = document.getElementById('texto');
-            const valor = input.value.trim();
-            if (!valor) return;
-
+        async function enviarYa() {
             const chat = document.getElementById('chat');
-            chat.innerHTML += `<div class="user-msg"><b>> JHOMEIRYS:</b> ${valor}</div>`;
-            input.value = "";
-            
-            let respuestaExitosa = false;
+            const t = document.getElementById('t');
+            const texto = t.value.trim();
+            if(!texto) return;
 
-            // Bucle que intenta con varios modelos hasta que uno funcione
-            for (let modelo of MODELOS) {
-                if (respuestaExitosa) break;
+            chat.innerHTML += `<div><b>Tú:</b> ${texto}</div>`;
+            t.value = "";
 
-                try {
-                    const url = `https://generativelanguage.googleapis.com/v1/models/${modelo}:generateContent?key=${KEY}`;
-                    
-                    const response = await fetch(url, {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ contents: [{ parts: [{ text: valor }] }] })
-                    });
+            try {
+                const key = "AIzaSyAorFwvinFICM3d5PoU3l6f3_w2DvZ-yRk";
+                // USAMOS v1 (ESTABLE) Y GEMINI-PRO (EL QUE NUNCA FALLA)
+                const url = "https://generativelanguage.googleapis.com/v1/models/gemini-pro:generateContent?key=" + key;
 
-                    const data = await response.json();
+                const res = await fetch(url, {
+                    method: "POST",
+                    headers: {"Content-Type": "application/json"},
+                    body: JSON.stringify({ contents: [{ parts: [{ text: texto }] }] })
+                });
 
-                    if (data.candidates && data.candidates[0].content) {
-                        const textoIA = data.candidates[0].content.parts[0].text;
-                        chat.innerHTML += `<div class="ai-msg"><b>> IA (${modelo}):</b> ${textoIA}</div>`;
-                        respuestaExitosa = true;
-                    }
-                } catch (e) {
-                    console.log("Fallo con " + modelo + ", intentando siguiente...");
+                const data = await res.json();
+                
+                if(data.candidates) {
+                    const respuesta = data.candidates[0].content.parts[0].text;
+                    chat.innerHTML += `<div style="color:#fff"><b>IA:</b> ${respuesta}</div>`;
+                } else {
+                    chat.innerHTML += `<div style="color:red">Error: No se pudo procesar.</div>`;
                 }
-            }
-
-            if (!respuestaExitosa) {
-                chat.innerHTML += `<div style="color:red"><b>> ERROR:</b> No se pudo conectar con ningún modelo. Revisa tu conexión.</div>`;
+            } catch (e) {
+                chat.innerHTML += `<div style="color:red">Error de red.</div>`;
             }
             chat.scrollTop = chat.scrollHeight;
         }
