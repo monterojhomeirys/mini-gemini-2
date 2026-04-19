@@ -1,78 +1,100 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <title>Mini Gemini AI - Jhomeirys Montero</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-  <style>
-    body {
-      background: #0a0a0a;
-      color: white;
-      font-family: Arial;
-      display: flex;
-      flex-direction: column;
-      height: 100vh;
-      margin: 0;
-    }
-
-    h1 {
-      text-align: center;
-      color: #00f2ff;
-    }
-
-    #chat-container {
-      flex: 1;
-      overflow-y: auto;
-      padding: 15px;
-    }
-
-    .input-area {
-      display: flex;
-      padding: 10px;
-      background: #111;
-      border-top: 1px solid #333;
-    }
-
-    textarea {
-      flex: 1;
-      resize: none;
-      padding: 10px;
-      background: #222;
-      color: white;
-      border: none;
-      border-radius: 5px;
-    }
-
-    button {
-      margin-left: 10px;
-      padding: 10px 20px;
-      background: #00f2ff;
-      border: none;
-      cursor: pointer;
-      font-weight: bold;
-      border-radius: 5px;
-    }
-
-    button:hover {
-      background: #00c2cc;
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mini Gemini AI - Jhomeirys Montero</title>
+    <style>
+        body { background: #050505; color: #e0e0e0; font-family: 'Segoe UI', sans-serif; margin: 0; display: flex; flex-direction: column; height: 100vh; }
+        header { background: #0d0d0d; padding: 15px; text-align: center; border-bottom: 2px solid #00f2ff; }
+        h1 { color: #00f2ff; margin: 0; font-size: 1.5rem; }
+        #chat-container { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+        .message { padding: 12px; border-radius: 8px; max-width: 80%; line-height: 1.4; }
+        .user { background: #0044ff; align-self: flex-end; color: white; }
+        .ai { background: #1a1a1a; border: 1px solid #00f2ff; color: #00f2ff; align-self: flex-start; }
+        footer { background: #0d0d0d; padding: 20px; border-top: 1px solid #333; display: flex; gap: 10px; }
+        textarea { flex: 1; background: #1a1a1a; border: 1px solid #444; color: white; padding: 10px; border-radius: 5px; resize: none; height: 40px; }
+        button { background: #00f2ff; color: black; border: none; padding: 0 20px; border-radius: 5px; font-weight: bold; cursor: pointer; }
+        button:hover { background: #00c2cc; }
+    </style>
 </head>
-
 <body>
 
-  <h1>🤖 Mini Gemini AI</h1>
-  <p style="text-align:center;">By Jhomeirys Montero</p>
+<header>
+    <h1>🤖 Mini Gemini AI</h1>
+    <small>By Jhomeirys Montero</small>
+</header>
 
-  <div id="chat-container"></div>
+<div id="chat-container">
+    <div class="message ai">¡Hola Jhomeirys! Estoy lista. Escribe algo y presiona ENVIAR.</div>
+</div>
 
-  <div class="input-area">
-    <textarea id="user-input" placeholder="Escribe tu mensaje..."></textarea>
-    <button id="send-btn">Enviar</button>
-  </div>
+<footer>
+    <textarea id="user-input" placeholder="Escribe tu pregunta aquí..."></textarea>
+    <button id="send-btn">ENVIAR</button>
+</footer>
 
-  <script type="module" src="main.js"></script>
+<script>
+    // LLAVE DIRECTA PARA QUE NO FALLE EN GITHUB PAGES
+    const API_KEY = "AIzaSyAorFwvinFICM3d5PoU3l6f3_w2DvZ-yRk";
+    const URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${API_KEY}`;
+
+    const container = document.getElementById('chat-container');
+    const input = document.getElementById('user-input');
+    const btn = document.getElementById('send-btn');
+
+    async function enviarMensaje() {
+        const text = input.value.trim();
+        if (!text) return;
+
+        // 1. Mostrar mensaje usuario
+        agregarMensaje('user', text);
+        input.value = "";
+
+        // 2. Mensaje de carga
+        const loading = agregarMensaje('ai', "Pensando...");
+
+        try {
+            const response = await fetch(URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ contents: [{ parts: [{ text: text }] }] })
+            });
+
+            const data = await response.json();
+            loading.remove(); // Quitar "Pensando..."
+
+            if (data.candidates && data.candidates[0].content) {
+                agregarMensaje('ai', data.candidates[0].content.parts[0].text);
+            } else {
+                agregarMensaje('ai', "Error: " + (data.error ? data.error.message : "No se pudo obtener respuesta"));
+            }
+        } catch (error) {
+            loading.remove();
+            agregarMensaje('ai', "Error de conexión: " + error.message);
+        }
+    }
+
+    function agregarMensaje(tipo, texto) {
+        const div = document.createElement('div');
+        div.className = "message " + tipo;
+        div.innerText = texto;
+        container.appendChild(div);
+        container.scrollTop = container.scrollHeight;
+        return div;
+    }
+
+    // EVENTO CLICK DEL BOTÓN
+    btn.onclick = enviarMensaje;
+
+    // EVENTO TECLA ENTER
+    input.onkeypress = (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            enviarMensaje();
+        }
+    };
+</script>
 
 </body>
 </html>
