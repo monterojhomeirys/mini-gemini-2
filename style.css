@@ -1,3 +1,4 @@
+ECHO est� activado.
 /* ====================== CYBER-GEN MASTER V15.2 ======================
    Desarrollado por: Jhomeirys Montero
    ================================================================== */
@@ -8,11 +9,9 @@
   --accent-cyan: #00f2ff;
   --accent-blue: #0062ff;
   --accent-purple: #bc00ff;
-  --accent-pink: #ff00aa;
   --text-main: #e0e0e0;
   --text-dim: #888899;
   --neon-shadow: 0 0 15px rgba(0, 242, 255, 0.4);
-  --neon-shadow-purple: 0 0 15px rgba(188, 0, 255, 0.4);
   --border-cyber: 1px solid rgba(0, 242, 255, 0.2);
   --sidebar-width: 280px;
   --header-height: 70px;
@@ -44,7 +43,6 @@ body {
   flex-direction: column;
   transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
   z-index: 1000;
-  backdrop-filter: blur(10px);
 }
 
 .cyber-sidebar.collapsed { margin-left: calc(-1 * var(--sidebar-width)); }
@@ -244,6 +242,7 @@ body {
   background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
 
 .welcome-screen .signature {
@@ -427,12 +426,6 @@ textarea:focus { outline: none; }
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes glitch {
-  0%, 100% { text-shadow: 2px 0 var(--accent-cyan), -2px 0 var(--accent-purple); }
-  33% { text-shadow: 3px 0 var(--accent-purple), -3px 0 var(--accent-cyan); }
-  66% { text-shadow: -2px 0 var(--accent-cyan), 2px 0 var(--accent-purple); }
 }
 
 /* ========== RESPONSIVE ========== */
