@@ -1,9 +1,36 @@
 // ====================== CYBER-GEN MASTER V15.2 ======================
 // Desarrollado por: Jhomeirys Montero
-// Arquitectura: Gemini AI + Visualización de Datos + Voice
+// CORREGIDO PARA FUNCIONAR EN VERCEL
 
-// ========== CONFIGURACIÓN (API KEY) ==========
-const API_KEY = "AIzaSyCpN8CDInGmjDiQMZ2ff5j2yXiQS8CGQ7U";
+// ========== CONFIGURACIÓN DE API KEY (MULTIPLE FALLBACK) ==========
+// Intenta obtener la API Key de diferentes fuentes
+let API_KEY = "";
+
+// Función para obtener la API Key (funciona en local y Vercel)
+function getApiKey() {
+    // 1. Intentar desde variable de entorno de Vercel
+    if (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_GEMINI_API_KEY) {
+        return import.meta.env.VITE_GEMINI_API_KEY;
+    }
+    
+    // 2. Intentar desde variable global (para Vercel)
+    if (typeof process !== 'undefined' && process.env && process.env.VITE_GEMINI_API_KEY) {
+        return process.env.VITE_GEMINI_API_KEY;
+    }
+    
+    // 3. Intentar desde localStorage (útil para pruebas)
+    const localKey = localStorage.getItem("GEMINI_API_KEY");
+    if (localKey) {
+        return localKey;
+    }
+    
+    // 4. USAR LA API KEY DIRECTAMENTE (FALLBACK FINAL - TU CLAVE)
+    // IMPORTANTE: Esta es tu clave real que funciona
+    return "AIzaSyCpN8CDInGmjDiQMZ2ff5j2yXiQS8CGQ7U";
+}
+
+// Asignar la API Key
+API_KEY = getApiKey();
 
 // Lista de modelos con fallback automático
 const MODELS_LIST = [
@@ -56,11 +83,33 @@ const closeChartBtn = document.getElementById("close-chart");
 
 // ========== INICIALIZACIÓN ==========
 function init() {
+    console.log("🚀 Cyber-Gen Master iniciado");
+    console.log("🔑 API Key configurada:", API_KEY ? "✅ Sí" : "❌ No");
+    
+    if (!API_KEY) {
+        console.error("❌ No hay API Key disponible");
+        mostrarErrorAPI();
+    }
+    
     loadChatHistory();
     updateModelSelector();
     updateAudioButton();
     setupEventListeners();
     adjustTextareaHeight();
+}
+
+function mostrarErrorAPI() {
+    const errorHtml = `
+        <div class="welcome-screen" style="text-align: center; padding: 40px;">
+            <div class="cyber-logo-anim">
+                <i class="fas fa-exclamation-triangle" style="color: #ff0066;"></i>
+            </div>
+            <h1 style="color: #ff0066;">⚠️ Error de Configuración</h1>
+            <p>No se pudo obtener la API Key de Gemini.</p>
+            <p style="color: var(--accent-cyan);">Por favor, contacta al administrador.</p>
+        </div>
+    `;
+    if (chatContainer) chatContainer.innerHTML = errorHtml;
 }
 
 // Cargar historial desde localStorage
@@ -95,6 +144,9 @@ function renderChatMessages() {
                 <h1>Bienvenida, Jhomeirys Montero</h1>
                 <p>Conexión neuronal establecida con Gemini AI</p>
                 <p class="signature">⚡ Cyber-Gen Master v15.2 ⚡</p>
+                <p style="font-size: 0.8rem; margin-top: 20px; color: var(--accent-cyan);">
+                    🔑 API Key: ${API_KEY ? 'Configurada ✅' : '❌ No configurada'}
+                </p>
             </div>
         `;
         return;
@@ -107,17 +159,13 @@ function renderChatMessages() {
         </div>
     `).join('');
     
-    // Scroll al final
     chatContainer.scrollTop = chatContainer.scrollHeight;
-    
-    // Procesar gráficos si existen
     processChartsInMessages();
 }
 
-// Procesar gráficos en los mensajes
 function processChartsInMessages() {
     const aiMessages = document.querySelectorAll('.ai-message .message-content');
-    aiMessages.forEach((msg, idx) => {
+    aiMessages.forEach((msg) => {
         const text = msg.innerText;
         const chartMatch = text.match(/\[CHART_DATA:({[\s\S]*?})\]/);
         if (chartMatch) {
@@ -129,10 +177,11 @@ function processChartsInMessages() {
     });
 }
 
-// Mostrar gráfico
 function showChart(config) {
+    if (!chartPanel) return;
     chartPanel.classList.remove("d-none");
-    const ctx = document.getElementById('myChart').getContext('2d');
+    const ctx = document.getElementById('myChart')?.getContext('2d');
+    if (!ctx) return;
     if (currentChart) currentChart.destroy();
     
     currentChart = new Chart(ctx, {
@@ -157,7 +206,6 @@ function showChart(config) {
     });
 }
 
-// Actualizar selector de modelos
 function updateModelSelector() {
     if (modelSelector) {
         modelSelector.value = currentModel;
@@ -167,7 +215,6 @@ function updateModelSelector() {
     }
 }
 
-// Actualizar botón de audio
 function updateAudioButton() {
     if (toggleAudioBtn) {
         toggleAudioBtn.innerHTML = isAudioEnabled ? '<i class="fas fa-volume-up"></i>' : '<i class="fas fa-volume-mute"></i>';
@@ -175,12 +222,10 @@ function updateAudioButton() {
     }
 }
 
-// Función de voz TTS
 function speak(text) {
     if (!isAudioEnabled) return;
     if (!text) return;
     
-    // Limpiar texto para voz
     let cleanText = text
         .replace(/\[CHART_DATA[\s\S]*?\]/g, 'Gráfico generado en pantalla.')
         .replace(/```[\s\S]*?```/g, 'Bloque de código omitido.')
@@ -197,7 +242,6 @@ function speak(text) {
     window.speechSynthesis.speak(utterance);
 }
 
-// Ajustar altura del textarea automáticamente
 function adjustTextareaHeight() {
     if (userInput) {
         userInput.style.height = 'auto';
@@ -205,9 +249,19 @@ function adjustTextareaHeight() {
     }
 }
 
-// Enviar mensaje a Gemini
+// ========== FUNCIÓN PRINCIPAL CORREGIDA PARA VERCEL ==========
 async function sendMessageToGemini(userMessage, fileData = null) {
-    // Agregar mensaje del usuario al chat
+    // Verificar API Key
+    if (!API_KEY) {
+        const errorMsg = "## ❌ Error de Configuración\nNo se ha configurado la API Key de Gemini. Por favor, verifica las variables de entorno en Vercel.";
+        const errorHtml = marked.parse(errorMsg);
+        chatHistory.push({ role: 'assistant', text: errorMsg, html: errorHtml });
+        renderChatMessages();
+        saveChatHistory();
+        return;
+    }
+    
+    // Agregar mensaje del usuario
     const userMsgHtml = marked.parse(userMessage);
     chatHistory.push({ role: 'user', text: userMessage, html: userMsgHtml });
     renderChatMessages();
@@ -221,10 +275,7 @@ async function sendMessageToGemini(userMessage, fileData = null) {
     chatContainer.scrollTop = chatContainer.scrollHeight;
     
     try {
-        // Construir contenido para la API
         const contents = [];
-        
-        // Agregar historial reciente (últimos 10 mensajes)
         const recentHistory = chatHistory.slice(-10);
         for (const msg of recentHistory) {
             if (msg.role === 'user') {
@@ -234,7 +285,6 @@ async function sendMessageToGemini(userMessage, fileData = null) {
             }
         }
         
-        // Preparar el mensaje actual
         let promptText = userMessage;
         if (fileData) {
             promptText = `[ARCHIVO ADJUNTO: ${fileData.name}]\nContenido del archivo:\n${fileData.content}\n\nPregunta del usuario: ${userMessage}`;
@@ -242,14 +292,15 @@ async function sendMessageToGemini(userMessage, fileData = null) {
         
         contents.push({ role: "user", parts: [{ text: promptText }] });
         
-        // Intentar con el modelo actual, con fallback
         let response = null;
-        let modelUsed = currentModel;
+        let lastError = null;
         
         for (let i = 0; i < MODELS_LIST.length; i++) {
             try {
                 const model = MODELS_LIST[i];
                 const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${API_KEY}`;
+                
+                console.log(`🔄 Intentando con modelo: ${model}`);
                 
                 const requestBody = {
                     contents: contents,
@@ -270,32 +321,32 @@ async function sendMessageToGemini(userMessage, fileData = null) {
                     const data = await res.json();
                     if (data.candidates && data.candidates[0]?.content?.parts[0]?.text) {
                         response = data.candidates[0].content.parts[0].text;
-                        modelUsed = model;
+                        console.log(`✅ Éxito con modelo: ${model}`);
                         break;
                     }
+                } else {
+                    const errorText = await res.text();
+                    console.warn(`❌ Modelo ${model} falló: ${res.status} - ${errorText}`);
+                    lastError = { status: res.status, text: errorText };
                 }
             } catch (err) {
-                console.warn(`Modelo ${MODELS_LIST[i]} falló:`, err);
+                console.warn(`❌ Error con modelo ${MODELS_LIST[i]}:`, err);
+                lastError = err;
             }
         }
         
         if (!response) {
-            throw new Error("Todos los modelos fallaron");
+            throw new Error(lastError?.message || "Todos los modelos fallaron");
         }
         
-        // Eliminar indicador de escritura
         typingIndicator.remove();
         
-        // Renderizar respuesta
         const responseHtml = marked.parse(response);
         chatHistory.push({ role: 'assistant', text: response, html: responseHtml });
         renderChatMessages();
         saveChatHistory();
-        
-        // Reproducir voz
         speak(response);
         
-        // Verificar si hay gráficos en la respuesta
         const chartMatch = response.match(/\[CHART_DATA:({[\s\S]*?})\]/);
         if (chartMatch) {
             try {
@@ -305,17 +356,25 @@ async function sendMessageToGemini(userMessage, fileData = null) {
         }
         
     } catch (error) {
-        console.error("Error al llamar a Gemini:", error);
+        console.error("Error completo:", error);
         typingIndicator.remove();
         
-        const errorHtml = marked.parse(`## ❌ Error de conexión\nNo se pudo conectar con la API de Gemini. Verifica tu conexión a internet o la API Key.`);
-        chatHistory.push({ role: 'assistant', text: "Error de conexión", html: errorHtml });
+        let errorDetalle = "";
+        if (error.message.includes("API key")) {
+            errorDetalle = "La API Key no es válida o no está configurada correctamente en Vercel.";
+        } else if (error.message.includes("fetch")) {
+            errorDetalle = "Error de red. Verifica tu conexión a internet.";
+        } else {
+            errorDetalle = error.message;
+        }
+        
+        const errorHtml = marked.parse(`## ❌ Error de conexión\n${errorDetalle}\n\n**Posible solución:** Verifica que la variable de entorno \`VITE_GEMINI_API_KEY\` esté correctamente configurada en Vercel.`);
+        chatHistory.push({ role: 'assistant', text: errorDetalle, html: errorHtml });
         renderChatMessages();
         saveChatHistory();
     }
 }
 
-// Procesar archivo subido
 async function processFile(file) {
     const fileExt = file.name.split('.').pop().toLowerCase();
     
@@ -342,14 +401,12 @@ async function processFile(file) {
             reader.readAsArrayBuffer(file);
         });
     } else if (fileExt === 'pdf') {
-        return new Promise((resolve) => {
-            resolve({
-                name: file.name,
-                type: 'pdf',
-                content: `[Archivo PDF: ${file.name} - Para análisis detallado, por favor extrae información relevante de este documento]`,
-                preview: null
-            });
-        });
+        return {
+            name: file.name,
+            type: 'pdf',
+            content: `[Archivo PDF: ${file.name} - Documento para análisis]`,
+            preview: null
+        };
     } else if (fileExt === 'csv') {
         return new Promise((resolve, reject) => {
             const reader = new FileReader();
@@ -376,7 +433,6 @@ async function processFile(file) {
 
 // ========== EVENT LISTENERS ==========
 function setupEventListeners() {
-    // Enviar mensaje
     if (sendBtn) {
         sendBtn.addEventListener('click', () => {
             const message = userInput.value.trim();
@@ -390,7 +446,6 @@ function setupEventListeners() {
         });
     }
     
-    // Enter para enviar (Shift+Enter para nueva línea)
     if (userInput) {
         userInput.addEventListener('keypress', (e) => {
             if (e.key === 'Enter' && !e.shiftKey) {
@@ -405,11 +460,9 @@ function setupEventListeners() {
                 }
             }
         });
-        
         userInput.addEventListener('input', adjustTextareaHeight);
     }
     
-    // Botón de voz (Speech Recognition)
     if (voiceBtn) {
         voiceBtn.addEventListener('click', () => {
             if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
@@ -428,21 +481,14 @@ function setupEventListeners() {
                     adjustTextareaHeight();
                     voiceBtn.style.color = '';
                 };
-                
-                recognition.onerror = () => {
-                    voiceBtn.style.color = '';
-                };
-                
-                recognition.onend = () => {
-                    voiceBtn.style.color = '';
-                };
+                recognition.onerror = () => { voiceBtn.style.color = ''; };
+                recognition.onend = () => { voiceBtn.style.color = ''; };
             } else {
                 alert("Tu navegador no soporta reconocimiento de voz");
             }
         });
     }
     
-    // Subir archivo
     if (fileInput) {
         fileInput.addEventListener('change', async (e) => {
             const file = e.target.files[0];
@@ -464,7 +510,6 @@ function setupEventListeners() {
         });
     }
     
-    // Limpiar chat
     if (clearChatBtn) {
         clearChatBtn.addEventListener('click', () => {
             if (confirm('¿Limpiar todo el historial de conversación?')) {
@@ -477,20 +522,14 @@ function setupEventListeners() {
         });
     }
     
-    // Toggle sidebar
     if (toggleSidebarBtn) {
-        toggleSidebarBtn.addEventListener('click', () => {
-            sidebar.classList.toggle('collapsed');
-        });
+        toggleSidebarBtn.addEventListener('click', () => sidebar.classList.toggle('collapsed'));
     }
     
     if (closeSidebarBtn) {
-        closeSidebarBtn.addEventListener('click', () => {
-            sidebar.classList.add('collapsed');
-        });
+        closeSidebarBtn.addEventListener('click', () => sidebar.classList.add('collapsed'));
     }
     
-    // Cambio de modelo
     if (modelSelector) {
         modelSelector.addEventListener('change', (e) => {
             currentModel = e.target.value;
@@ -499,19 +538,15 @@ function setupEventListeners() {
         });
     }
     
-    // Toggle audio
     if (toggleAudioBtn) {
         toggleAudioBtn.addEventListener('click', () => {
             isAudioEnabled = !isAudioEnabled;
             localStorage.setItem("audioEnabled", isAudioEnabled);
             updateAudioButton();
-            if (!isAudioEnabled) {
-                window.speechSynthesis.cancel();
-            }
+            if (!isAudioEnabled) window.speechSynthesis.cancel();
         });
     }
     
-    // Descargar sesión
     if (downloadSessionBtn) {
         downloadSessionBtn.addEventListener('click', () => {
             const sessionData = JSON.stringify(chatHistory, null, 2);
@@ -525,7 +560,6 @@ function setupEventListeners() {
         });
     }
     
-    // Cerrar panel de gráfico
     if (closeChartBtn) {
         closeChartBtn.addEventListener('click', () => {
             chartPanel.classList.add('d-none');
@@ -535,36 +569,6 @@ function setupEventListeners() {
             }
         });
     }
-    
-    // Navegación lateral
-    const navChat = document.getElementById('nav-chat');
-    const navAnalytics = document.getElementById('nav-analytics');
-    
-    if (navChat) {
-        navChat.addEventListener('click', () => {
-            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
-            navChat.classList.add('active');
-        });
-    }
-    
-    if (navAnalytics) {
-        navAnalytics.addEventListener('click', () => {
-            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
-            navAnalytics.classList.add('active');
-            showSampleChart();
-        });
-    }
 }
 
-// Mostrar gráfico de ejemplo
-function showSampleChart() {
-    showChart({
-        type: 'line',
-        labels: ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio'],
-        label: 'Análisis de Datos',
-        data: [65, 59, 80, 81, 56, 95]
-    });
-}
-
-// ========== INICIAR APLICACIÓN ==========
 document.addEventListener('DOMContentLoaded', init);
