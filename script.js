@@ -1,36 +1,9 @@
 // ====================== CYBER-GEN MASTER V15.2 ======================
 // Desarrollado por: Jhomeirys Montero
-// CORREGIDO PARA FUNCIONAR EN VERCEL
+// VERSIÓN CORREGIDA PARA VERCEL - API KEY DIRECTA
 
-// ========== CONFIGURACIÓN DE API KEY (MULTIPLE FALLBACK) ==========
-// Intenta obtener la API Key de diferentes fuentes
-let API_KEY = "";
-
-// Función para obtener la API Key (funciona en local y Vercel)
-function getApiKey() {
-    // 1. Intentar desde variable de entorno de Vercel
-    if (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_GEMINI_API_KEY) {
-        return import.meta.env.VITE_GEMINI_API_KEY;
-    }
-    
-    // 2. Intentar desde variable global (para Vercel)
-    if (typeof process !== 'undefined' && process.env && process.env.VITE_GEMINI_API_KEY) {
-        return process.env.VITE_GEMINI_API_KEY;
-    }
-    
-    // 3. Intentar desde localStorage (útil para pruebas)
-    const localKey = localStorage.getItem("GEMINI_API_KEY");
-    if (localKey) {
-        return localKey;
-    }
-    
-    // 4. USAR LA API KEY DIRECTAMENTE (FALLBACK FINAL - TU CLAVE)
-    // IMPORTANTE: Esta es tu clave real que funciona
-    return "AIzaSyCpN8CDInGmjDiQMZ2ff5j2yXiQS8CGQ7U";
-}
-
-// Asignar la API Key
-API_KEY = getApiKey();
+// ========== API KEY (COLOCADA DIRECTAMENTE PARA VERCEL) ==========
+const API_KEY = "AIzaSyCpN8CDInGmjDiQMZ2ff5j2yXiQS8CGQ7U";
 
 // Lista de modelos con fallback automático
 const MODELS_LIST = [
@@ -84,11 +57,13 @@ const closeChartBtn = document.getElementById("close-chart");
 // ========== INICIALIZACIÓN ==========
 function init() {
     console.log("🚀 Cyber-Gen Master iniciado");
-    console.log("🔑 API Key configurada:", API_KEY ? "✅ Sí" : "❌ No");
+    console.log("🔑 API Key cargada correctamente");
     
-    if (!API_KEY) {
-        console.error("❌ No hay API Key disponible");
+    if (!API_KEY || API_KEY === "") {
+        console.error("❌ No hay API Key");
         mostrarErrorAPI();
+    } else {
+        console.log("✅ API Key configurada");
     }
     
     loadChatHistory();
@@ -106,7 +81,6 @@ function mostrarErrorAPI() {
             </div>
             <h1 style="color: #ff0066;">⚠️ Error de Configuración</h1>
             <p>No se pudo obtener la API Key de Gemini.</p>
-            <p style="color: var(--accent-cyan);">Por favor, contacta al administrador.</p>
         </div>
     `;
     if (chatContainer) chatContainer.innerHTML = errorHtml;
@@ -144,8 +118,8 @@ function renderChatMessages() {
                 <h1>Bienvenida, Jhomeirys Montero</h1>
                 <p>Conexión neuronal establecida con Gemini AI</p>
                 <p class="signature">⚡ Cyber-Gen Master v15.2 ⚡</p>
-                <p style="font-size: 0.8rem; margin-top: 20px; color: var(--accent-cyan);">
-                    🔑 API Key: ${API_KEY ? 'Configurada ✅' : '❌ No configurada'}
+                <p style="font-size: 0.8rem; margin-top: 20px; color: #00ff41;">
+                    ✅ Sistema listo para usar
                 </p>
             </div>
         `;
@@ -249,18 +223,8 @@ function adjustTextareaHeight() {
     }
 }
 
-// ========== FUNCIÓN PRINCIPAL CORREGIDA PARA VERCEL ==========
+// ========== FUNCIÓN PRINCIPAL CORREGIDA ==========
 async function sendMessageToGemini(userMessage, fileData = null) {
-    // Verificar API Key
-    if (!API_KEY) {
-        const errorMsg = "## ❌ Error de Configuración\nNo se ha configurado la API Key de Gemini. Por favor, verifica las variables de entorno en Vercel.";
-        const errorHtml = marked.parse(errorMsg);
-        chatHistory.push({ role: 'assistant', text: errorMsg, html: errorHtml });
-        renderChatMessages();
-        saveChatHistory();
-        return;
-    }
-    
     // Agregar mensaje del usuario
     const userMsgHtml = marked.parse(userMessage);
     chatHistory.push({ role: 'user', text: userMessage, html: userMsgHtml });
@@ -293,8 +257,8 @@ async function sendMessageToGemini(userMessage, fileData = null) {
         contents.push({ role: "user", parts: [{ text: promptText }] });
         
         let response = null;
-        let lastError = null;
         
+        // Intentar con cada modelo hasta que uno funcione
         for (let i = 0; i < MODELS_LIST.length; i++) {
             try {
                 const model = MODELS_LIST[i];
@@ -326,17 +290,15 @@ async function sendMessageToGemini(userMessage, fileData = null) {
                     }
                 } else {
                     const errorText = await res.text();
-                    console.warn(`❌ Modelo ${model} falló: ${res.status} - ${errorText}`);
-                    lastError = { status: res.status, text: errorText };
+                    console.warn(`❌ Modelo ${model} falló: ${res.status}`);
                 }
             } catch (err) {
-                console.warn(`❌ Error con modelo ${MODELS_LIST[i]}:`, err);
-                lastError = err;
+                console.warn(`❌ Error con modelo ${MODELS_LIST[i]}:`, err.message);
             }
         }
         
         if (!response) {
-            throw new Error(lastError?.message || "Todos los modelos fallaron");
+            throw new Error("No se pudo obtener respuesta de Gemini");
         }
         
         typingIndicator.remove();
@@ -356,20 +318,11 @@ async function sendMessageToGemini(userMessage, fileData = null) {
         }
         
     } catch (error) {
-        console.error("Error completo:", error);
+        console.error("Error:", error);
         typingIndicator.remove();
         
-        let errorDetalle = "";
-        if (error.message.includes("API key")) {
-            errorDetalle = "La API Key no es válida o no está configurada correctamente en Vercel.";
-        } else if (error.message.includes("fetch")) {
-            errorDetalle = "Error de red. Verifica tu conexión a internet.";
-        } else {
-            errorDetalle = error.message;
-        }
-        
-        const errorHtml = marked.parse(`## ❌ Error de conexión\n${errorDetalle}\n\n**Posible solución:** Verifica que la variable de entorno \`VITE_GEMINI_API_KEY\` esté correctamente configurada en Vercel.`);
-        chatHistory.push({ role: 'assistant', text: errorDetalle, html: errorHtml });
+        const errorHtml = marked.parse(`## ❌ Error de conexión\nNo se pudo conectar con la API de Gemini. Por favor, intenta de nuevo más tarde.\n\n**Detalle técnico:** ${error.message}`);
+        chatHistory.push({ role: 'assistant', text: error.message, html: errorHtml });
         renderChatMessages();
         saveChatHistory();
     }
